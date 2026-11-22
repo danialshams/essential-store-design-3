@@ -1,6 +1,6 @@
 "use client";
 
-import {useLayoutEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import dynamic from "next/dynamic";
 import {gsap} from "gsap";
 import type {ReactNode} from "react";
