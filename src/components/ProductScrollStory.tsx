@@ -39,10 +39,27 @@ export default function ProductScrollStory({children}:{children:ReactNode}){
   const stepRef=useRef(0);
   const movingRef=useRef(false);
   const [current,setCurrent]=useState(-1);
+  const [enable3D,setEnable3D]=useState(false);
+
+  useEffect(()=>{
+    // Start with the sharp bundled poster. Mount Three.js only when the device
+    // can sustain WebGL; otherwise keep the full storefront navigable.
+    const ua=navigator.userAgent;
+    const oldIOS=/iP(?:hone|ad|od)/.test(ua)&&/OS (?:[0-9]|1[0-5])_/.test(ua);
+    const memory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+    const weak=oldIOS||(typeof memory==="number"&&memory<=2)||
+      (navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=2);
+    if(weak||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    try{
+      const canvas=document.createElement("canvas");
+      const gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
+      if(gl)setEnable3D(true);
+    }catch{ /* WebGL unavailable: show the full-quality static hero. */ }
+  },[]);
 
   useLayoutEffect(()=>{
     const section=sectionRef.current,overlay=heroOverlayRef.current;
-    if(!section)return;
+    if(!section||!enable3D)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     if(!overlay)return;
 
@@ -163,13 +180,19 @@ export default function ProductScrollStory({children}:{children:ReactNode}){
       window.removeEventListener("hashchange",hash);
       overlay.style.opacity="";overlay.style.visibility="";overlay.style.pointerEvents="";
     };
-  },[]);
+  },[enable3D]);
 
   return <section className="aether-journey" id="details" ref={sectionRef} aria-label="معرفی سینمایی و جزئیات هدفون">
     <div className="aether-hero journey-sticky" ref={stageRef}>
       <div className="hero-visual">
-        <Viewer progress={progressRef} chapter={chapterRef} stageRef={stageRef}
-          cardRef={cardRef} dotRef={dotRef} lineRef={lineRef}/>
+        {enable3D
+          ? <Viewer progress={progressRef} chapter={chapterRef} stageRef={stageRef}
+              cardRef={cardRef} dotRef={dotRef} lineRef={lineRef}/>
+          : <div className="journey-load-poster" aria-hidden="true">
+              <picture><source media="(max-width: 760px)" srcSet="/images/airpods-poster-mobile.webp"/>
+                <img src="/images/airpods-poster-desktop.webp" alt="" loading="eager"
+                  fetchPriority="high" decoding="async"/></picture>
+            </div>}
       </div>
       <div className="journey-hero-overlay" ref={heroOverlayRef}>{children}</div>
       <div className="journey-callout" data-active={current>=0} aria-hidden={current<0}>
